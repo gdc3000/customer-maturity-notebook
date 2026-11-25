@@ -444,12 +444,11 @@ def leading_indicator(series: pd.DataFrame):
         ax.set_ylim(series[col].min() - pad, series[col].max() + pad)
     bottom.set_xticks([])
     bottom.set_xlabel("Quarters")
-    lag = int(round(q_r - q_m))
     lo, hi = bottom.get_ylim()
     arrow_y = hi - 0.06 * (hi - lo)
     bottom.annotate("", xy=(q_r, arrow_y), xytext=(q_m, arrow_y),
                     arrowprops=dict(arrowstyle="->", color=INK, lw=1.3))
-    bottom.annotate(f"{lag} quarters later", xy=((q_m + q_r) / 2, arrow_y), xytext=(0, -6),
+    bottom.annotate("A few quarters later", xy=((q_m + q_r) / 2, arrow_y), xytext=(0, -6),
                     textcoords="offset points", color=INK, fontsize=11.5, ha="center", va="top")
     bottom.set_xlim(series.quarter.min() - 0.5, series.quarter.max() + 0.5)
     _footnote(fig, "Illustrative.")
