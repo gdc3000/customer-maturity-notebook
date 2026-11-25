@@ -33,7 +33,8 @@ on purpose. The charts show how the methods behave, not what any team found.
 | `maturity/predict.py` | Odds ratios, AUC comparisons, and the base-rate example. |
 | `maturity/power.py` | Power and minimum detectable effect for brand-level tests. |
 | `maturity/illustrate.py` | Hand-drawn shapes for slides 21 and 26. |
-| `maturity/plots.py` | One chart style for the notebook and the slides. |
+| `maturity/plots.py` | One chart style for the notebook and the slides: Inter text, UW purple on what to look at, grey for the comparison. Slide charts are drawn at their size on the slide. |
+| `fonts/` | Inter, under the SIL Open Font License in `fonts/LICENSE.txt`. Without it, the charts fall back to Helvetica Neue or Arial. |
 | `charts/` | Every chart as a PNG. An `sNN_` prefix is the slide number; `nb_` charts appear only in the notebook. `nb_mild_trait_estimates` is the backup for questions about a missed confounder. |
 
 ## Run it

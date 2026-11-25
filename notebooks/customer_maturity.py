@@ -101,7 +101,7 @@ print(f"Correlation of the observed score with true maturity: "
 #
 # Consumption is how much a customer runs. Maturity is how broadly they use
 # the platform. They're correlated through size and tenure, but far from the
-# same thing, and each one carries its own renewal risk. Non-renewals (orange)
+# same thing, and each one carries its own renewal risk. Non-renewals (purple)
 # thin out to the right and toward the top.
 
 # %%
