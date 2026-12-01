@@ -227,24 +227,26 @@ def adjustment_ladder(ladder: pd.DataFrame):
     steps = list(dict.fromkeys(ladder.step))
     fig, ax = _figure()
     ax.axhline(100, color=INK, lw=1.1)
-    ax.text(-0.12, 104, "Planted effect", color=INK, fontsize=11.5, ha="right", va="bottom", fontweight="bold")
-    series = (("Levels", GREY, "Levels: higher vs. lower maturity", "Levels:\nhigher vs. lower maturity"),
-              ("Changes", ACCENT, "Changes: gainers vs. flat accounts", "Changes:\ngainers vs. flat accounts"))
-    for comp, color, label, direct in series:
+    ax.text(-0.38, 104, "Planted effect", color=INK, fontsize=11.5, ha="left", va="bottom", fontweight="bold")
+    # Each label sits in open space beside its own line, in the line's color, so
+    # neither reads as a y-axis tick label.
+    series = (("Levels", GREY, INK_2, "Levels: higher vs. lower maturity", (-0.05, 166), "left"),
+              ("Changes", ACCENT, ACCENT, "Changes: gainers vs. flat accounts", (2.75, 62), "center"))
+    for comp, color, text_color, label, (tx, ty), ha in series:
         d = ladder[ladder.comparison == comp]
         xs = [steps.index(s) for s in d.step]
         ys = 100 * d.share_of_truth.to_numpy()
         ax.plot(xs, ys, color=color, lw=2.2, label=label)
         ax.scatter(xs, ys, s=45, color=color, edgecolors=SURFACE, linewidths=1.8, zorder=3)
-        ax.text(xs[0] - 0.12, ys[0], direct, color=INK, fontsize=11.5, ha="right", va="center")
+        ax.text(tx, ty, label, color=text_color, fontsize=11.5, ha=ha, va="center", fontweight="semibold")
     wrap = {"No adjustment": "No\nadjustment", "+ Size and spend": "+ Size\nand spend",
-            "+ Starting maturity": "+ Starting\nmaturity", "+ Consumption": "+ Con-\nsumption"}
+            "+ Starting maturity": "+ Starting\nmaturity"}
     ax.set_xticks(range(len(steps)))
     ax.set_xticklabels([wrap.get(s, s) for s in steps], color=INK)
-    ax.set_xlim(-1.75, len(steps) - 0.5)
+    ax.set_xlim(-0.45, len(steps) - 0.55)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0f}%"))
     ax.set_yticks([0, 50, 100, 150])
-    ax.set_ylim(0, max(175, 100 * ladder.share_of_truth.max() + 12))
+    ax.set_ylim(0, max(180, 100 * ladder.share_of_truth.max() + 18))
     ax.grid(axis="y")
     ax.set_axisbelow(True)
     ax.set_ylabel("Share of the\nplanted effect")
