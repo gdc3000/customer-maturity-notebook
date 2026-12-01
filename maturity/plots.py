@@ -221,6 +221,35 @@ def auc_lift(lift: pd.DataFrame):
     return fig
 
 
+def spend_segments(seg: dict):
+    """Renewal against maturity for low and high spend, from predict.spend_segments."""
+    fig, ax = _figure()
+    s = seg["summary"].set_index("segment")
+    # Each label sits in empty space: high spend top left, low spend under its curve.
+    style = {"High spend": (GREY, 2, 0.99), "Low spend": (ACCENT, 58, 0.63)}
+    for name, (color, lx, ly) in style.items():
+        cv = seg["curves"][seg["curves"].segment == name]
+        b = seg["bins"][seg["bins"].segment == name]
+        ax.plot(cv.score, cv.renew, color=color, lw=2.2, zorder=2)
+        ax.scatter(b.score, b.renew, s=46, color=color, edgecolors=SURFACE, linewidths=1.6, zorder=3)
+        r = s.loc[name]
+        ax.text(lx, ly, f"{name} · {r.renewal_rate:.0%} renew", color=color, fontsize=12,
+                fontweight="bold", va="top", ha="left")
+        ax.text(lx, ly - 0.055, f"+{100 * r.renewal_gain_per_10:.0f} pts per 10 maturity points",
+                color=color, fontsize=11.5, va="top", ha="left")
+    ax.set_xlim(0, 100)
+    ax.set_xticks(range(0, 101, 20))
+    ax.set_ylim(0.3, 1.0)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0%}"))
+    ax.grid(axis="y")
+    ax.set_axisbelow(True)
+    ax.set_xlabel("Maturity score")
+    ax.set_ylabel("Renewal rate")
+    _footnote(fig, SYNTHETIC + " Spend thirds, one renewal cycle. Dots are equal-size bins. "
+              "Gains adjust for tenure, size, and consumption.")
+    return fig
+
+
 # Slide 18 ------------------------------------------------------------------
 
 def adjustment_ladder(ladder: pd.DataFrame):

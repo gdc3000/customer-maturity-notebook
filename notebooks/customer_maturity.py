@@ -191,6 +191,26 @@ lift
 # model.
 
 # %% [markdown]
+# The skeptic's question has a sharper form: high-spend accounts renew more
+# *and* use more, so does maturity say anything once you look within a spend
+# level? Split accounts into spend thirds and fit renewal on maturity inside
+# each one. The planted effect is the same on the log-odds scale in every
+# segment, so the odds ratios match. On the renewal-rate scale the gain is
+# smallest for high spenders, because they sit near the ceiling.
+
+# %%
+seg = predict.spend_segments(panel)
+show(plots.spend_segments(seg), "s17_spend_segments")
+seg["summary"]
+
+# %% [markdown]
+# Maturity still predicts renewal inside every third, and each estimated gain
+# lands close to the planted one. Separate models per segment are one way to
+# see this. A single model with a maturity-by-segment interaction, or a
+# multilevel model that lets the slope vary by segment and pools the small
+# ones toward the average, answers the same question with fewer parameters.
+
+# %% [markdown]
 # ## 5. Why B2B experiments run out of units (slide 23)
 #
 # When the admin configures a feature for the whole brand, the brand is the

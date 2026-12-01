@@ -145,3 +145,51 @@ def forest_vs_logistic(panel: pd.DataFrame, seed: int = 0) -> dict:
         "lr_score": lr_score,
         "y": y,
     }
+
+
+SEGMENT_ADJUST = ["tenure", "log_size", "log_interactions"]
+
+
+def spend_segments(panel: pd.DataFrame, cycle: int = 1, n_bins: int = 8) -> dict:
+    """Renewal against maturity within spend thirds.
+
+    High-spend accounts renew more and sit further along, so a pooled curve
+    mixes spend with maturity. Within each third, the curve shows what
+    maturity says once spend is roughly fixed. The gain is the average change
+    in predicted renewal for 10 more points of score, from a logistic model fit
+    within the segment with tenure, size, and consumption as controls.
+
+    Returns binned points, a fitted curve per segment, and a summary table that
+    also carries the planted gain, so you can check the estimate against it.
+    """
+    c = panel[panel.cycle == cycle].copy()
+    q1, q2 = c.log_spend.quantile([1 / 3, 2 / 3])
+    c["segment"] = np.select([c.log_spend <= q1, c.log_spend >= q2], ["Low spend", "High spend"], "Mid spend")
+    bins, curves, rows = [], [], []
+    for seg, g in c.groupby("segment"):
+        g = g.assign(bin=pd.qcut(g.maturity_score, n_bins, labels=False))
+        bins.append(g.groupby("bin").agg(score=("maturity_score", "mean"), renew=("renewed", "mean"),
+                                         n=("renewed", "size")).assign(segment=seg))
+        fit = sm.GLM(g.renewed, sm.add_constant(g[["maturity_score"]]), family=sm.families.Binomial()).fit()
+        grid = np.linspace(g.maturity_score.quantile(0.03), g.maturity_score.quantile(0.97), 80)
+        grid_x = sm.add_constant(pd.DataFrame({"maturity_score": grid}))
+        curves.append(pd.DataFrame({"segment": seg, "score": grid, "renew": fit.predict(grid_x)}))
+        x = sm.add_constant(g[["maturity_score"] + SEGMENT_ADJUST].astype(float))
+        adj = sm.GLM(g.renewed, x, family=sm.families.Binomial()).fit()
+        x10 = x.assign(maturity_score=x.maturity_score + 10)
+        rows.append({
+            "segment": seg,
+            "accounts": len(g),
+            "renewal_rate": g.renewed.mean(),
+            "mean_score": g.maturity_score.mean(),
+            "renewal_gain_per_10": float((adj.predict(x10) - adj.predict(x)).mean()),
+            "odds_ratio_per_10": float(np.exp(10 * adj.params["maturity_score"])),
+            "true_gain_per_10": float((g.p_renew_plus10 - g.p_renew).mean()),
+        })
+    order = {"Low spend": 0, "Mid spend": 1, "High spend": 2}
+    summary = pd.DataFrame(rows).sort_values("segment", key=lambda s: s.map(order), ignore_index=True)
+    return {
+        "bins": pd.concat(bins, ignore_index=True),
+        "curves": pd.concat(curves, ignore_index=True),
+        "summary": summary,
+    }
