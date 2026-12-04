@@ -8,8 +8,9 @@ planted causal effect on renewal that the notebook tries to recover.
 
 The panel has three annual renewal cycles (t = 1, 2, 3). An account that
 doesn't renew in one cycle stays in the panel for the next, as a brand with
-several licenses would when one of them lapses. Real data has attrition; this
-simulation leaves it out so the within-account comparison stays simple.
+several licenses would when one of them lapses. Real data often loses an
+account when it churns. `survivors_only()` drops the accounts that churned at
+the first renewal, so the notebook can show which methods survive attrition.
 """
 
 from __future__ import annotations
@@ -114,6 +115,10 @@ MILD_TRAIT = BASE.with_(name="mild_trait", champion_on_gain=0.5, champion_on_ren
 # Bonus trap: a noisy score plus a threshold treatment. Accounts whose cycle-1
 # score was low by chance look like gainers, so adjusted comparisons overshoot.
 NOISY_SCORE = BASE.with_(name="noisy_score", score_error_yearly_sd=5.0)
+# A hidden trait that raises renewal and nothing else. On the full panel it
+# fools nothing. With survivors_only(), it tests whether dropping the accounts
+# that churned selects on the trait.
+RENEWAL_TRAIT = BASE.with_(name="renewal_trait", champion_on_renewal=0.6)
 
 
 def _sigmoid(x):
@@ -282,6 +287,24 @@ def simulate(s: Scenario = BASE) -> dict[str, pd.DataFrame]:
         "shock": shock,
     })
     return {"accounts": accounts, "panel": panel, "scenario": s}
+
+
+def survivors_only(sim: dict, cycle: int = 1) -> dict:
+    """Keep only the accounts that renewed in `cycle`, as data with attrition would.
+
+    An account that churns is gone from real data, so every comparison across
+    later renewals sees survivors only. The default drops every account that
+    missed the first renewal. The truth columns stay, so the planted effect can
+    be recomputed for the survivors.
+    """
+    p = sim["panel"]
+    keep = p.loc[(p.cycle == cycle) & (p.renewed == 1), "account_id"]
+    accounts = sim["accounts"]
+    return {
+        **sim,
+        "panel": p[p.account_id.isin(keep)].reset_index(drop=True),
+        "accounts": accounts[accounts.account_id.isin(keep)].reset_index(drop=True),
+    }
 
 
 def capability_columns() -> list[str]:

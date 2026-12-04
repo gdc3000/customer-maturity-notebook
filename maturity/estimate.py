@@ -146,7 +146,7 @@ def shuffled_labels(df, fn=att_aipw, n_perm=200, seed=1) -> dict:
 
 
 def all_estimates(sim: dict, study: pd.DataFrame, n_boot=200) -> pd.DataFrame:
-    """Every estimate in the slide-19 chart, with 95% intervals."""
+    """Every estimate in the slide-23 chart, with 95% intervals."""
     rows = []
     for name, fn in ESTIMATORS.items():
         r = bootstrap(study, fn, n_boot=n_boot)

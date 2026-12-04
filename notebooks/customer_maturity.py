@@ -27,13 +27,13 @@
 #
 # 1. Simulate ~5,000 accounts over three annual renewals.
 # 2. Breadth against consumption (slide 4).
-# 3. Model renewal on hundreds of usage features (slide 12).
+# 3. Model renewal on hundreds of usage features (slide 16).
 # 4. Ask whether detailed usage predicts renewal beyond tenure, size, spend,
-#    and consumption (slide 17).
-# 5. Size a B2B experiment (slide 23).
-# 6. Ask whether raising maturity raises renewal (slides 18 and 19), then
-#    break the methods on purpose.
-# 7. Two illustrative shapes (slides 21 and 26) and one reporting trap.
+#    and consumption (slide 21).
+# 5. Size a B2B experiment (slide 28).
+# 6. Ask whether raising maturity raises renewal (slides 22 and 23), break
+#    the methods on purpose, and drop the accounts that churned.
+# 7. Two illustrative shapes (slides 27 and 31) and one reporting trap.
 
 # %%
 import sys
@@ -48,7 +48,8 @@ from IPython.display import Image, display
 
 from maturity import estimate, illustrate, plots, power, predict
 from maturity.simulate import (
-    BASE, BOUNCE_BACK, MILD_TRAIT, NOISY_SCORE, STABLE_CONFOUNDER, gain_study_frame, simulate, true_ame_per_10, true_att,
+    BASE, BOUNCE_BACK, MILD_TRAIT, NOISY_SCORE, RENEWAL_TRAIT, STABLE_CONFOUNDER, gain_study_frame, simulate,
+    survivors_only, true_ame_per_10, true_att,
 )
 
 pd.set_option("display.precision", 3)
@@ -116,7 +117,7 @@ quadrant = pd.DataFrame({
 quadrant.groupby(["broad", "heavy"]).renewed.mean().unstack()
 
 # %% [markdown]
-# ## 3. Model renewal on hundreds of usage features (slide 12)
+# ## 3. Model renewal on hundreds of usage features (slide 16)
 #
 # The first question was predictive: which usage goes with renewal? A random
 # forest on every feature predicts about as well as a logistic model on the
@@ -140,7 +141,7 @@ print(f"Logistic model on capabilities and controls: test AUC {fl['auc_logistic'
 
 # %%
 ors = predict.capability_odds_ratios(panel)
-show(plots.odds_ratio_forest(ors, top=10), "s12_odds_ratios")
+show(plots.odds_ratio_forest(ors, top=10), "s16_odds_ratios")
 show(plots.odds_ratio_forest(ors), "nb_odds_ratios_all")
 ors
 
@@ -162,7 +163,7 @@ print(f"Accuracy at a 0.5 cutoff: {accuracy:.0%}, share of non-renewals caught: 
 cm
 
 # %% [markdown]
-# ## 4. Does detailed usage add anything beyond the obvious? (slide 17)
+# ## 4. Does detailed usage add anything beyond the obvious? (slide 21)
 #
 # The skeptic's question: maturity might mark big, old accounts that would
 # renew anyway. If so, it adds nothing once you know tenure, size, spend, and
@@ -174,14 +175,14 @@ show(plots.auc_dots(aucs), "nb_auc_absolute")
 aucs
 
 # %% [markdown]
-# The question is what each feature set adds, so the slide shows the
+# The question is what each feature set adds, so this chart shows the
 # difference from the controls-only model. Every model is scored on the same
 # bootstrap draws of the test year, which makes the interval about the
 # difference rather than two overlapping intervals.
 
 # %%
 lift = predict.auc_lift(panel)
-show(plots.auc_lift(lift), "s17_auc_lift")
+show(plots.auc_lift(lift), "nb_auc_lift")
 lift
 
 # %% [markdown]
@@ -200,7 +201,7 @@ lift
 
 # %%
 seg = predict.spend_segments(panel)
-show(plots.spend_segments(seg), "s17_spend_segments")
+show(plots.spend_segments(seg), "s21_spend_segments")
 seg["summary"]
 
 # %% [markdown]
@@ -211,7 +212,7 @@ seg["summary"]
 # ones toward the average, answers the same question with fewer parameters.
 
 # %% [markdown]
-# ## 5. Why B2B experiments run out of units (slide 23)
+# ## 5. Why B2B experiments run out of units (slide 28)
 #
 # When the admin configures a feature for the whole brand, the brand is the
 # unit you randomize. Users in the same brand behave alike, so a brand of 400
@@ -227,11 +228,11 @@ funnel
 # Power curves for the brands left at the end of the funnel, randomized two ways.
 final = funnel.attrs["final_users"]
 curves = power.power_curves(final, lifts=np.linspace(0, 0.4, 81))
-show(plots.power_curves(curves, n_brands=len(final), n_users=int(final.sum())), "s23_power_curves")
-show(plots.mde_funnel(funnel), "s23_mde_funnel")
+show(plots.power_curves(curves, n_brands=len(final), n_users=int(final.sum())), "s28_power_curves")
+show(plots.mde_funnel(funnel), "nb_mde_funnel")
 
 # %% [markdown]
-# ## 6. Does raising maturity raise renewal? (slides 18 and 19)
+# ## 6. Does raising maturity raise renewal? (slides 22 and 23)
 #
 # Prediction says mature accounts renew. Paying Customer Success on maturity
 # assumes something stronger: if a rep raises an account's maturity, renewal
@@ -254,7 +255,7 @@ study.groupby("treated")[["tenure", "score_1", "log_size", "renewed_1", "renewed
 # trap: a raw comparison of cycle-2 renewal nets the gain's benefit against a
 # weaker starting position.
 #
-# ### The adjustment ladder (slide 18)
+# ### The adjustment ladder (slide 22)
 #
 # Two comparisons answer different versions of the question:
 #
@@ -282,11 +283,11 @@ order = [s for s, _ in estimate.LADDER_STEPS]
 ladder["step"] = pd.Categorical(ladder.step, order, ordered=True)
 ladder = ladder.sort_values(["comparison", "step"]).reset_index(drop=True)
 ladder["step"] = ladder.step.astype(str)
-show(plots.adjustment_ladder(ladder), "s18_adjustment_ladder")
+show(plots.adjustment_ladder(ladder), "s22_adjustment_ladder")
 ladder.pivot(index="step", columns="comparison", values="share_of_truth").loc[order]
 
 # %% [markdown]
-# ### Methods with different assumptions (slide 19)
+# ### Methods with different assumptions (slide 23)
 #
 # Four estimators assume you measured every confounder:
 #
@@ -300,10 +301,21 @@ ladder.pivot(index="step", columns="comparison", values="share_of_truth").loc[or
 # renewals. It needs no list of confounders, as long as they don't change over
 # time. Two checks should return zero: a **placebo outcome** (cycle-1 renewal,
 # which a later gain can't cause) and **shuffled labels**.
+#
+# The cycle-1 placebo works here only because the simulated panel keeps the
+# accounts that missed the first renewal. In real data, every account still
+# present at the second renewal passed the first, so cycle-1 renewal has
+# nothing left to explain. A real study needs a placebo outcome from before the
+# gain window, such as platform usage, held out of the covariates, since
+# adjusting for it would balance it by construction. The two placebos catch
+# different things. A prior renewal moves with any hidden trait that drives
+# renewal, so it flags the champion below. Usage before the window is mostly
+# explained by the measured covariates, so it checks that the adjustment
+# balanced what was measured.
 
 # %%
 est = estimate.all_estimates(sim, study, n_boot=200)
-show(plots.estimates_by_assumption(est, truth), "s19_estimates")
+show(plots.estimates_by_assumption(est, truth), "s23_estimates")
 est.assign(truth=truth)[["group", "method", "estimate", "low", "high", "truth"]]
 
 # %%
@@ -396,15 +408,78 @@ show(plots.estimates_by_assumption(e_mild, t_mild), "nb_mild_trait_estimates")
 e_mild.assign(truth=t_mild)[["group", "method", "estimate", "low", "high", "truth"]]
 
 # %% [markdown]
-# ## 7. Illustrative shapes (slides 21 and 26)
+# ### When churned accounts drop out
 #
-# These two charts show a shape, not an estimate, so they hide their axis
-# values. Slide 21 is an experiment where the new design cut use and the team
-# reverted it. Slide 26 is maturity turning a few quarters before renewal does.
+# The simulated panel keeps every account through all three renewals. Real
+# data often loses an account the moment it churns, so any comparison across
+# renewals sees survivors only. `survivors_only()` drops every account that
+# missed the first renewal, and the cell below reruns the gain study on the
+# survivors in three scenarios: every confounder measured, a hidden trait that
+# raises renewal and nothing else, and the champion from the stable-trait case.
+# Each row averages 20 datasets of 20,000 accounts, in points of renewal.
 
 # %%
-show(plots.failed_launch(illustrate.failed_launch()), "s21_failed_launch")
-show(plots.leading_indicator(illustrate.leading_indicator()), "s26_leading_indicator")
+attrition_scenarios = {
+    "Every confounder measured": BASE,
+    "A hidden trait raises renewal only": RENEWAL_TRAIT,
+    "A stable trait unmeasured": STABLE_CONFOUNDER,
+}
+rows = []
+for label, sc in attrition_scenarios.items():
+    for seed in range(20):
+        s = simulate(sc.with_(seed=seed, n_accounts=20_000))
+        sv = survivors_only(s)
+        st = gain_study_frame(sv)
+        row = {
+            "scenario": label,
+            "churned at renewal 1": 1 - len(sv["accounts"]) / len(s["accounts"]),
+            "planted, full panel": true_att(gain_study_frame(s)),
+            "planted, survivors": true_att(st),
+        }
+        for name, fn in estimate.ESTIMATORS.items():
+            row[name] = fn(st)
+        row["Within-account"] = estimate.within_account(sv, st)["estimate"]
+        row["No adjustment"] = estimate.difference_in_means(st)
+        rows.append(row)
+attrition = pd.DataFrame(rows).groupby("scenario", sort=False).mean().mul(100).round(1)
+attrition
+
+# %% [markdown]
+# The planted effect shrinks, from about 6.7 points on the full panel to 5.9
+# among survivors. Survivors sit closer to 100% renewal, so a gain buys them
+# fewer points. Attrition changes who the answer describes.
+#
+# The four adjusted estimators hold, even with a hidden trait that drives
+# renewal and therefore survival. They control the starting score and the
+# baseline covariates, which carry most of what decided who survived, and
+# gainers and flat accounts share the fact of having survived. Each account
+# still contributes a cycle-2 renewal that can go either way. The champion
+# fools them as it did on the full panel.
+#
+# The within-account comparison collapses to the unadjusted gap. Every
+# survivor renewed at cycle 1, so the change in renewal is the cycle-2 renewal
+# minus one, and the regression compares cycle-2 renewal across accounts with
+# no adjustment at all. The gainers' weaker start cancels most of the gain, as
+# it did in the raw comparison. The cycle-1 placebo fails for the same reason:
+# every survivor renewed at cycle 1, so there's nothing for it to explain.
+#
+# A real study can escape this through accounts that hold several contracts
+# on different renewal dates. Such an account can lose one contract and stay
+# in the data with a real "no," which is what this panel assumes for every
+# account. Shared fate cuts the other way, since one champion leaving can sink
+# several of an account's renewals at once. The simulation doesn't model
+# contracts within accounts.
+
+# %% [markdown]
+# ## 7. Illustrative shapes (slides 27 and 31)
+#
+# These two charts show a shape, not an estimate, so they hide their axis
+# values. Slide 27 is an experiment where the new design cut use and the team
+# reverted it. Slide 31 is maturity turning a few quarters before renewal does.
+
+# %%
+show(plots.failed_launch(illustrate.failed_launch()), "s27_failed_launch")
+show(plots.leading_indicator(illustrate.leading_indicator()), "s31_leading_indicator")
 
 # %% [markdown]
 # ## 8. The median-of-aggregates trap
@@ -432,12 +507,14 @@ print(f"Share of accounts at the median in all three pillars: {at_all_medians:.0
 # %% [markdown]
 # ## What this notebook leaves out
 #
-# - Accounts never leave the panel. Real data has attrition, and conditioning
-#   on survival brings its own bias.
+# - Contracts within accounts. The panel keeps an account after it misses a
+#   renewal, as an account with several contracts would. Section 6 drops the
+#   accounts that churned to show what attrition does, but nothing here models
+#   an account that loses one contract and keeps the rest.
 # - The planted effect is the same for every account. Real effects vary, and
 #   different estimators weight accounts differently when they do.
 # - A nudged gain from an experiment is assumed to be worth what an organic
-#   gain is. That surrogate assumption is the one slide 20 leans on, and it
+#   gain is. That surrogate assumption is the one slide 25 leans on, and it
 #   needs its own test, such as a long-run holdout.
 #
 # Change the scenario knobs in `maturity/simulate.py` and rerun to see how far

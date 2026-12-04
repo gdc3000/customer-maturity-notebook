@@ -137,7 +137,7 @@ def breadth_vs_consumption(panel: pd.DataFrame, cycle: int = 1):
     return fig
 
 
-# Slide 12 ------------------------------------------------------------------
+# Slide 16 ------------------------------------------------------------------
 
 def odds_ratio_forest(ors: pd.DataFrame, top: int | None = None):
     d = ors.copy()
@@ -176,7 +176,7 @@ def odds_ratio_forest(ors: pd.DataFrame, top: int | None = None):
     return fig
 
 
-# Slide 17 ------------------------------------------------------------------
+# Slide 21 ------------------------------------------------------------------
 
 def auc_dots(aucs: pd.DataFrame):
     d = aucs.iloc[::-1].reset_index(drop=True)
@@ -250,7 +250,7 @@ def spend_segments(seg: dict):
     return fig
 
 
-# Slide 18 ------------------------------------------------------------------
+# Slide 22 ------------------------------------------------------------------
 
 def adjustment_ladder(ladder: pd.DataFrame):
     steps = list(dict.fromkeys(ladder.step))
@@ -283,7 +283,7 @@ def adjustment_ladder(ladder: pd.DataFrame):
     return fig
 
 
-# Slide 19 ------------------------------------------------------------------
+# Slide 23 ------------------------------------------------------------------
 
 def estimates_by_assumption(est: pd.DataFrame, truth: float, floor_label: bool = True):
     d = est.copy()
@@ -387,7 +387,7 @@ def shuffled_histogram(draws: np.ndarray, observed: float):
     return fig
 
 
-# Slide 21 ------------------------------------------------------------------
+# Slide 27 ------------------------------------------------------------------
 
 def failed_launch(series: pd.DataFrame):
     fig, ax = _figure()
@@ -411,7 +411,7 @@ def failed_launch(series: pd.DataFrame):
     return fig
 
 
-# Slide 23 ------------------------------------------------------------------
+# Slide 28 ------------------------------------------------------------------
 
 def power_curves(curves: pd.DataFrame, n_brands: int, n_users: int):
     fig, ax = _figure()
@@ -456,7 +456,7 @@ def mde_funnel(funnel: pd.DataFrame):
     return fig
 
 
-# Slide 26 ------------------------------------------------------------------
+# Slide 31 ------------------------------------------------------------------
 
 def leading_indicator(series: pd.DataFrame):
     """Two stacked panels on one time axis, so the lag reads without a second y-axis."""
